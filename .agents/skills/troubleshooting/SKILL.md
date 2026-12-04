@@ -27,6 +27,7 @@ CI runs the same checks; running them locally only makes the pull request quiet.
 | a third-party repository is live in the final image | a script enabled it and did not disable it | use `copr_install_isolated`, or disable it explicitly |
 | the package layer rebuilds on every overlay edit | packages drifted into the overlay phase | keep packages in `20-packages-and-services.sh` |
 | hadolint flags the Containerfile | a rule in `.github/hadolint.yaml` | fix it, or add a suppression with a reason |
+| `60-niri-noctalia.sh` fails at `grep: /etc/pam.d/greetd: No such file or directory`, after the greeter helper says `greetd is not installed` | from Fedora 45 a package can ship its PAM stack only in `/usr/lib/pam.d`, and helpers that edit `/etc/pam.d` skip it | seed `/etc/pam.d/<name>` from `/usr/lib/pam.d/<name>` before the helper runs; a file in `/etc` takes precedence. Check a package with `rpm -ql <pkg> \| grep pam.d` |
 
 ## CI
 
