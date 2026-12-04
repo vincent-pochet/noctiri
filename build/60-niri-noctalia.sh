@@ -321,6 +321,14 @@ EOF
 # Fedora only reaches pam_systemd through system-auth, optionally. Use the
 # vendor's helper, then drop the timestamped backup it leaves: every build
 # starts from the same base layer, so it has nothing to restore.
+#
+# From Fedora 45 greetd ships its PAM stack in /usr/lib/pam.d, and the helper
+# only looks in /etc/pam.d. Seed /etc from the vendor file -- it takes
+# precedence there -- so the helper has something to edit. Rebuilt every
+# image, so it keeps tracking the vendor copy.
+if [[ ! -e /etc/pam.d/greetd ]]; then
+	cp /usr/lib/pam.d/greetd /etc/pam.d/greetd
+fi
 /usr/share/noctalia-greeter/setup_greetd_pam.sh
 rm -f /etc/pam.d/greetd.bak.noctalia.*
 grep -q 'pam_systemd.so' /etc/pam.d/greetd

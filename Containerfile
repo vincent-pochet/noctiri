@@ -37,8 +37,8 @@
 
 # OCI context images - imported below and pinned directly in their FROM lines.
 # The base image is pinned in the FROM line below and updated by Renovate.
-FROM ghcr.io/projectbluefin/common:latest@sha256:f8de1edb8639de215ab027ace400c3ded73b14710358a4e8b3301586858d9247 AS common
-FROM ghcr.io/ublue-os/brew:latest@sha256:9e0492dbc471258657564c94dae18b58dd96ddb998a06f2b15e8209efb48042b AS brew
+FROM ghcr.io/projectbluefin/common:latest@sha256:221aa0960baf425f073b1fe5e19d57adbd3449593db61b31cf8128e90fc800c4 AS common
+FROM ghcr.io/ublue-os/brew:latest@sha256:5f432f48d8638406765feffbbb2f2f1e20c22a3e9e6d718605f40e67af18545c AS brew
 
 # Context stage - combine local and imported OCI container resources
 FROM scratch AS ctx
@@ -63,7 +63,7 @@ COPY --from=brew /system_files /oci/brew
 # un-overlaid as before: the base applied it, and it is mostly GNOME dconf.
 #
 # Renovate will keep the digest pin up to date.
-FROM ghcr.io/ublue-os/bluefin-dx:stable@sha256:fa893830ca753dffbb3f5c2beb3ed6d2c4007740524e4169f755a0858bb6009d
+FROM ghcr.io/ublue-os/bluefin-dx:stable@sha256:5fa443de8ba4980dbdc84880c54d4745e5d8d6000327495de176f7a156fd334d
 
 # Image identity - these define how bootc, fastfetch, and the ublue ecosystem
 # recognize your image. Change these to match your project name.
