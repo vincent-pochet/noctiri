@@ -76,6 +76,28 @@ Keys that describe the *base* stay as they are: `VERSION_ID`, `VERSION_CODENAME`
 `SUPPORT_END`. `60-niri-noctalia.sh` then overwrites `VARIANT`/`VARIANT_ID` with
 the desktop, which is the one place two phases write the same key.
 
+Not every surface reads `os-release`; grep the base for the base's name before
+assuming it does. `00-image-info.sh` also rebrands two that don't, and fails the
+build if upstream moves what it matches:
+
+- The legacy `ublue-motd` banner (`/usr/share/ublue-os/motd/template.md`)
+  hard-codes "Welcome to Bluefin" and Bluefin's links. `uwelcome` takes `NAME`
+  and needs nothing.
+- fastfetch's config (`/usr/share/ublue-os/fastfetch.jsonc`) shows Bluefin's
+  weekly user and install counts; the phase drops those modules with `jq`.
+
+Both files come from the base image, not Common's `shared/` overlay, so editing
+them before `10-overlay.sh` is safe. Re-check that if either starts arriving
+through the overlay.
+
+The fastfetch logo is a file, not an edit: `custom/files/etc/ublue-os/fastfetch.json`
+points `ublue-fastfetch` at `/usr/share/noctiri/fastfetch/logos/`, which holds a
+`chafa` render of Noctalia's `/usr/share/noctalia/assets/noctalia.svg`. It
+shuffles that directory, so a second logo is just a second file. To re-render:
+
+    chafa -f symbols -c full --symbols block+border+space-wide --size 36x18 \
+        --bg 000000 noctalia.svg > custom/files/usr/share/noctiri/fastfetch/logos/noctalia
+
 ## Examples
 
 `build/*.sh.example` are inactive until you activate them: rename the file off
