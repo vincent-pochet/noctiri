@@ -250,3 +250,107 @@ json_field() {
     run grep -c '^HOME_URL=' "${OS_RELEASE}"
     [ "$output" -eq 1 ]
 }
+
+write_motd_template() {
+    MOTD="${SANDBOX}/usr/share/ublue-os/motd/template.md"
+    mkdir -p "$(dirname "${MOTD}")"
+    cat >"${MOTD}"
+}
+
+@test "00-image-info: welcomes the user to the image in the terminal banner" {
+    write_motd_template <<'EOF'
+# 󱍢 Welcome to Bluefin
+
+| `ujust bluefin-cli` | Enable terminal bling |
+
+- **󰊤** [Issues](https://issues.projectbluefin.io)
+- **󰊤** [Ask Bluefin](https://ask.projectbluefin.io)
+- **󰈙** [Documentation](https://docs.projectbluefin.io)
+EOF
+
+    run_script
+    [ "$status" -eq 0 ]
+    [ "$(head -n1 "${MOTD}")" = "# 󱍢 Welcome to Finpilot" ]
+    grep -qxF -e '- **󰊤** [Issues](https://github.com/projectbluefin/finpilot/issues)' "${MOTD}"
+    grep -qxF -e '- **󰈙** [Documentation](https://github.com/projectbluefin/finpilot/blob/main/README.md)' "${MOTD}"
+    run grep -c 'Ask Bluefin' "${MOTD}"
+    [ "$output" -eq 0 ]
+    # A command name is not a reference to the distribution.
+    grep -qF '`ujust bluefin-cli`' "${MOTD}"
+
+    # A second run changes nothing.
+    cp "${MOTD}" "${MOTD}.first"
+    run_script
+    [ "$status" -eq 0 ]
+    cmp "${MOTD}" "${MOTD}.first"
+}
+
+@test "00-image-info: banner links follow URL overrides" {
+    export SUPPORT_URL="https://finpilot.example/?a=1&b=2|c"
+    write_motd_template <<'EOF'
+# Welcome to Bluefin
+[Issues](https://issues.projectbluefin.io/)
+EOF
+
+    run_script
+    [ "$status" -eq 0 ]
+    grep -qxF '[Issues](https://finpilot.example/?a=1&b=2|c)' "${MOTD}"
+}
+
+@test "00-image-info: fails when the banner template has no welcome heading" {
+    write_motd_template <<<'# Hello'
+
+    run_script
+    [ "$status" -ne 0 ]
+}
+
+@test "00-image-info: fails when the banner keeps an unhandled Bluefin link" {
+    write_motd_template <<'EOF'
+# Welcome to Bluefin
+[Chat](https://chat.projectbluefin.io)
+EOF
+
+    run_script
+    [ "$status" -ne 0 ]
+}
+
+write_fastfetch_config() {
+    FASTFETCH="${SANDBOX}/usr/share/ublue-os/fastfetch.jsonc"
+    mkdir -p "$(dirname "${FASTFETCH}")"
+    cat >"${FASTFETCH}"
+}
+
+@test "00-image-info: drops Bluefin's weekly counts from fastfetch" {
+    write_fastfetch_config <<'EOF'
+{
+  "modules": [
+    {"type": "uptime"},
+    "break",
+    {"type": "command", "text": "cat /usr/share/ublue-os/fastfetch-user-count", "format": "Murder Chickens: {1} (weekly)"},
+    {"type": "command", "text": "cat /usr/share/ublue-os/bazaar-install-count", "format": "Bazaar Installs: {1} (weekly)"},
+    "break",
+    {"type": "host"}
+  ]
+}
+EOF
+
+    run_script
+    [ "$status" -eq 0 ]
+    run jq -c '.modules' "${FASTFETCH}"
+    [ "$output" = '[{"type":"uptime"},"break",{"type":"host"}]' ]
+
+    # A second run changes nothing.
+    cp "${FASTFETCH}" "${FASTFETCH}.first"
+    run_script
+    [ "$status" -eq 0 ]
+    cmp "${FASTFETCH}" "${FASTFETCH}.first"
+}
+
+@test "00-image-info: fails when a Bluefin count survives in fastfetch" {
+    write_fastfetch_config <<'EOF'
+{"modules": [{"type": "command", "text": "curl -s https://example/count", "format": "Murder Chickens: {1}"}]}
+EOF
+
+    run_script
+    [ "$status" -ne 0 ]
+}
