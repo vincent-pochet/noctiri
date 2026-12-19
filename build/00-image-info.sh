@@ -167,6 +167,69 @@ if [[ -f "${OS_RELEASE}" ]]; then
     # The commit ships as org.opencontainers.image.revision instead.
 fi
 
+###############################################################################
+# /usr/share/ublue-os/motd/template.md
+###############################################################################
+# The terminal banner /etc/profile.d/ublue-motd.sh prints. Unlike uwelcome,
+# which reads NAME from os-release, it hard-codes Bluefin: a "Welcome to
+# Bluefin" heading and links to Bluefin's issues, forum and docs. Rewrite the
+# name (keeping the icon) and point the links at this image's os-release URLs;
+# the forum has no counterpart here, so its line goes. Fail when any Bluefin
+# reference survives, so an upstream template change can't silently bring it
+# back.
+MOTD_TEMPLATE="${ROOT_DIR}/usr/share/ublue-os/motd/template.md"
+sed_replacement() {
+    local value=$1
+    value=${value//\\/\\\\}
+    value=${value//&/\\&}
+    value=${value//|/\\|}
+    printf '%s' "${value}"
+}
+if [[ -f "${MOTD_TEMPLATE}" ]]; then
+    DISPLAY_NAME="${IMAGE_NAME^}"
+    sed -i \
+        -e "1,/^# / s|^\(# .*Welcome to \).*$|\1$(sed_replacement "${DISPLAY_NAME}")|" \
+        -e "s|https://issues\.projectbluefin\.io/\{0,1\}|$(sed_replacement "${SUPPORT_URL}")|g" \
+        -e "s|https://docs\.projectbluefin\.io/\{0,1\}|$(sed_replacement "${DOCUMENTATION_URL}")|g" \
+        -e '/ask\.projectbluefin\.io/d' \
+        "${MOTD_TEMPLATE}"
+    grep -q "^# .*Welcome to ${DISPLAY_NAME}$" "${MOTD_TEMPLATE}" || {
+        printf 'No "Welcome to" heading in %s\n' "${MOTD_TEMPLATE}" >&2
+        exit 1
+    }
+    if grep -n 'projectbluefin\.io' "${MOTD_TEMPLATE}" >&2; then
+        printf 'Unhandled Bluefin link in %s\n' "${MOTD_TEMPLATE}" >&2
+        exit 1
+    fi
+fi
+
+###############################################################################
+# /usr/share/ublue-os/fastfetch.jsonc
+###############################################################################
+# Bluefin's fastfetch shows its own weekly counts: "Murder Chickens" (Bluefin
+# users) and "Bazaar Installs". They describe Bluefin, not this image, so drop
+# both modules, matched on the count files they read rather than their labels,
+# then collapse the doubled "break" they leave behind. The logo is swapped in
+# custom/files/etc/ublue-os/fastfetch.json, not here.
+#
+# The file is JSON in practice despite the .jsonc name; should upstream add
+# comments, jq fails and so does the build, which is the right outcome.
+FASTFETCH_CONFIG="${ROOT_DIR}/usr/share/ublue-os/fastfetch.jsonc"
+if [[ -f "${FASTFETCH_CONFIG}" ]]; then
+    jq '.modules |= (
+            map(select(
+                (type == "object" and ((.text // "") | test("fastfetch-user-count|bazaar-install-count")))
+                | not
+            ))
+            | reduce .[] as $m ([]; if $m == "break" and (.[-1] == "break") then . else . + [$m] end)
+        )' "${FASTFETCH_CONFIG}" >"${FASTFETCH_CONFIG}.new"
+    mv "${FASTFETCH_CONFIG}.new" "${FASTFETCH_CONFIG}"
+    if grep -nE 'Murder Chickens|Bazaar Installs' "${FASTFETCH_CONFIG}" >&2; then
+        printf 'Unhandled Bluefin count in %s\n' "${FASTFETCH_CONFIG}" >&2
+        exit 1
+    fi
+fi
+
 printf 'Wrote %s\n' "${IMAGE_INFO}"
 printf '  image-name: %s\n' "${IMAGE_NAME}"
 printf '  image-vendor: %s\n' "${IMAGE_VENDOR}"
