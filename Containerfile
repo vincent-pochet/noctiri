@@ -63,7 +63,7 @@ COPY --from=brew /system_files /oci/brew
 # un-overlaid as before: the base applied it, and it is mostly GNOME dconf.
 #
 # Renovate will keep the digest pin up to date.
-FROM ghcr.io/ublue-os/bluefin-dx:stable@sha256:d6bd7d165efceb6cd3467a8c9ee307c84e743723c59a7c2ee3648735d84cc06e
+FROM ghcr.io/ublue-os/bluefin-dx:stable@sha256:73e57603fc365cac5d239e938780bd4a980d3e4e6616056218be109b387f3b8d
 
 # Image identity - these define how bootc, fastfetch, and the ublue ecosystem
 # recognize your image. Change these to match your project name.
