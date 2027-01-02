@@ -28,7 +28,7 @@ jobs:
           echo "name=${name,,}" >> "${GITHUB_OUTPUT}"
 
       - name: Cleanup old images
-        uses: projectbluefin/actions/bootc-build/ghcr-cleanup@13be87e15eb8cb8b4b9e06a376a6933db80dadc2 # v1
+        uses: projectbluefin/actions/bootc-build/ghcr-cleanup@9321aa123564f5784421d50c1943f800c6068383 # v1
         with:
           packages: ${{ steps.package.outputs.name }}
           older-than: 90 days
